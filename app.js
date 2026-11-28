@@ -133,11 +133,53 @@ async function selectCourse(course, card) {
   document.querySelectorAll(".course-card").forEach(el => el.classList.remove("active"));
   card.classList.add("active");
   $("lessonTitle").textContent = course.title + " — লেসন ও রিসোর্স";
+  $("resourceList").innerHTML = '<div class="empty-state">রিসোর্স লোড হচ্ছে...</div>';
   $("lessonList").innerHTML = '<div class="empty-state">লেসন লোড হচ্ছে...</div>';
   const { data: lessons, error } = await db.from("lessons").select("*")
     .eq("course_id", course.id).eq("is_published", true).order("sort_order");
   if (error) return $("lessonList").innerHTML = '<div class="empty-state">লেসন লোড করা যায়নি।</div>';
   if (!lessons?.length) return $("lessonList").innerHTML = '<div class="empty-state">এই কোর্সে এখনো কোনো লেসন যোগ করা হয়নি।</div>';
+
+  const { data: resources, error: resourceError } = await db.from("course_resources")
+    .select("id,title,category,storage_path,description,sort_order")
+    .eq("course_id", course.id).eq("is_published", true).order("sort_order");
+  const resourceHost = $("resourceList");
+  resourceHost.innerHTML = "";
+  if (resourceError) {
+    resourceHost.innerHTML = '<div class="empty-state">রিসোর্স লোড করা যায়নি। Storage ও Resource SQL সেটআপ যাচাই করুন।</div>';
+  } else if (!resources?.length) {
+    resourceHost.innerHTML = '<div class="empty-state">এই কোর্সে এখনো কোনো বই বা ইন্টার‌্যাকটিভ অ্যাপ প্রকাশ করা হয়নি।</div>';
+  } else {
+    for (const resource of resources) {
+      const item = document.createElement("article");
+      item.className = "lesson-item";
+      const info = document.createElement("div");
+      const title = document.createElement("h3");
+      title.textContent = resource.title;
+      const desc = document.createElement("p");
+      desc.textContent = resource.description || ({app:"ইন্টার‌্যাকটিভ লার্নিং অ্যাপ",book:"ডিজিটাল বই",practice:"অনুশীলন",exam:"মডেল পরীক্ষা"}[resource.category] || "কোর্স রিসোর্স");
+      info.append(title, desc);
+      const action = document.createElement("div");
+      action.className = "lesson-actions";
+      const open = document.createElement("button");
+      open.className = "resource-link";
+      open.type = "button";
+      open.textContent = "খুলুন ↗";
+      open.addEventListener("click", async () => {
+        open.disabled = true;
+        open.textContent = "খোলা হচ্ছে...";
+        const { data: signed, error: signedError } = await db.storage
+          .from("dda-learning-content").createSignedUrl(resource.storage_path, 600);
+        open.disabled = false;
+        open.textContent = "খুলুন ↗";
+        if (signedError) return message($("dashboardMessage"), friendlyError(signedError));
+        window.open(signed.signedUrl, "_blank", "noopener,noreferrer");
+      });
+      action.append(open);
+      item.append(info, action);
+      resourceHost.append(item);
+    }
+  }
   const { data: progress } = await db.from("lesson_progress").select("lesson_id,is_completed").eq("student_id", currentUser.id);
   const completed = new Set((progress || []).filter(p => p.is_completed).map(p => p.lesson_id));
   $("lessonList").innerHTML = "";
