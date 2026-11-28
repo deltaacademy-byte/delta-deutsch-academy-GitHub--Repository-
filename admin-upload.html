@@ -28,6 +28,8 @@ button:disabled{opacity:.55;cursor:wait}.muted{color:#65758a;font-size:13px}.mes
 <label for="adminPassword">Password</label>
 <input id="adminPassword" type="password" autocomplete="current-password" placeholder="Admin Password" required>
 <button id="adminLoginButton" type="submit">Admin Login করুন</button>
+<button id="adminForgotButton" type="button" style="background:#e9b83f;color:#10284b">Admin Password ভুলে গেছেন?</button>
+<p id="resetStatus" class="message" role="status"></p>
 </form>
 </section>
 <section class="card" id="uploadCard" hidden>
@@ -58,6 +60,20 @@ button:disabled{opacity:.55;cursor:wait}.muted{color:#65758a;font-size:13px}.mes
 <ul><li>Bucket: <b>dda-learning-content</b> (Private)</li><li>Storage RLS দিয়ে Admin upload এবং enrolled student read নিয়ন্ত্রিত।</li><li>Dashboard ১০ মিনিটের signed URL তৈরি করবে।</li><li>এই পেজে কোনো service-role বা secret key নেই।</li></ul>
 </section>
 </main>
+<div id="recoveryModal" class="modal" hidden style="position:fixed;inset:0;background:#10284bcc;z-index:10;display:grid;place-items:center;padding:20px">
+ <section class="card" style="width:min(100%,480px);margin:0">
+  <h2>নতুন Admin Password সেট করুন</h2>
+  <p class="muted">নতুন Password দুবার লিখুন। কমপক্ষে ৮ অক্ষর হতে হবে।</p>
+  <form id="adminRecoveryForm">
+   <label for="newAdminPassword">নতুন Password</label>
+   <input id="newAdminPassword" type="password" autocomplete="new-password" minlength="8" required>
+   <label for="confirmAdminPassword">আবার Password লিখুন</label>
+   <input id="confirmAdminPassword" type="password" autocomplete="new-password" minlength="8" required>
+   <button type="submit" id="saveAdminPassword">Password পরিবর্তন করুন</button>
+   <p id="recoveryStatus" class="message" role="status"></p>
+  </form>
+ </section>
+</div>
 <script>
 const SUPABASE_URL="https://pgcjnxvitgwyrvdrzgrz.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_0y3WqXTL57bZU5hruW46ow_vWStzclQ";
@@ -94,6 +110,33 @@ async function verifyAdminSession(){
  }
  showAdminUpload(user);
 }
+$("adminForgotButton").addEventListener("click",async()=>{
+ const email=$("adminEmail").value.trim();
+ if(!email){$("resetStatus").textContent="প্রথমে Admin Email লিখুন।";$("adminEmail").focus();return;}
+ const button=$("adminForgotButton");button.disabled=true;button.textContent="Reset Email পাঠানো হচ্ছে...";
+ const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:"https://deltaacademy-byte.github.io/delta-deutsch-academy-GitHub--Repository-/admin-upload.html"});
+ button.disabled=false;button.textContent="Admin Password ভুলে গেছেন?";
+ $("resetStatus").textContent=error?"Reset Email পাঠানো যায়নি: "+error.message:"যদি এই Email-এ Admin account থাকে, তাহলে Reset নির্দেশনা পাঠানো হয়েছে। নতুন Email ব্যবহার করুন।";
+});
+db.auth.onAuthStateChange((event)=>{
+ if(event==="PASSWORD_RECOVERY"){
+  $("recoveryModal").hidden=false;
+  $("newAdminPassword").focus();
+ }
+});
+$("adminRecoveryForm").addEventListener("submit",async(event)=>{
+ event.preventDefault();
+ const password=$("newAdminPassword").value,confirm=$("confirmAdminPassword").value;
+ if(password.length<8){$("recoveryStatus").textContent="Password কমপক্ষে ৮ অক্ষরের হতে হবে।";return;}
+ if(password!==confirm){$("recoveryStatus").textContent="দুটি Password মিলছে না।";return;}
+ const button=$("saveAdminPassword");button.disabled=true;button.textContent="পরিবর্তন হচ্ছে...";
+ const {error}=await db.auth.updateUser({password});
+ button.disabled=false;button.textContent="Password পরিবর্তন করুন";
+ if(error){$("recoveryStatus").textContent="Password পরিবর্তন হয়নি: "+error.message;return;}
+ $("newAdminPassword").value="";$("confirmAdminPassword").value="";
+ $("recoveryStatus").textContent="Password পরিবর্তন হয়েছে। এখন নতুন Password দিয়ে Admin Login করুন।";
+ setTimeout(async()=>{await db.auth.signOut();$("recoveryModal").hidden=true;showAdminLogin("নতুন Password সেট হয়েছে। Admin Email ও নতুন Password দিয়ে Login করুন।");},1800);
+});
 $("adminLoginForm").addEventListener("submit",async(event)=>{
  event.preventDefault();
  const button=$("adminLoginButton");button.disabled=true;button.textContent="যাচাই হচ্ছে...";
