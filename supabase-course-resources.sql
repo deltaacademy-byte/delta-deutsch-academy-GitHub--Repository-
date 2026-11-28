@@ -39,4 +39,6 @@ on public.course_resources for all to authenticated
 using (public.is_academy_admin())
 with check (public.is_academy_admin());
 
-grant select on public.course_resources to authenticated;
+-- Table privileges are granted to authenticated users; RLS policies above
+-- restrict INSERT/UPDATE/DELETE to academy admins only.
+grant select, insert, update, delete on public.course_resources to authenticated;
