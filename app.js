@@ -196,14 +196,21 @@ async function selectCourse(course, card) {
       open.type = "button";
       open.textContent = "খুলুন ↗";
       open.addEventListener("click", async () => {
+        // Open the tab synchronously during the click; opening only after await may be blocked.
+        const resourceTab = window.open("about:blank", "_blank");
+        if (!resourceTab) return message($("dashboardMessage"), "নতুন ট্যাব খোলা যাচ্ছে না। Browser-এর Pop-up অনুমতি দিন, তারপর আবার চেষ্টা করুন।");
+        resourceTab.opener = null;
         open.disabled = true;
         open.textContent = "খোলা হচ্ছে...";
         const { data: signed, error: signedError } = await db.storage
           .from("dda-learning-content").createSignedUrl(resource.storage_path, 600);
         open.disabled = false;
         open.textContent = "খুলুন ↗";
-        if (signedError) return message($("dashboardMessage"), friendlyError(signedError));
-        window.open(signed.signedUrl, "_blank", "noopener,noreferrer");
+        if (signedError) {
+          resourceTab.close();
+          return message($("dashboardMessage"), friendlyError(signedError));
+        }
+        resourceTab.location.replace(signed.signedUrl);
       });
       action.append(open);
       item.append(info, action);
