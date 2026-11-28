@@ -138,7 +138,7 @@ async function selectCourse(course, card) {
   const { data: lessons, error } = await db.from("lessons").select("*")
     .eq("course_id", course.id).eq("is_published", true).order("sort_order");
   if (error) return $("lessonList").innerHTML = '<div class="empty-state">লেসন লোড করা যায়নি।</div>';
-  if (!lessons?.length) return $("lessonList").innerHTML = '<div class="empty-state">এই কোর্সে এখনো কোনো লেসন যোগ করা হয়নি।</div>';
+  if (!lessons?.length) $("lessonList").innerHTML = '<div class="empty-state">এই কোর্সে এখনো কোনো প্রকাশিত লেসন নেই।</div>';
 
   const { data: resources, error: resourceError } = await db.from("course_resources")
     .select("id,title,category,storage_path,description,sort_order")
