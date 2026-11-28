@@ -34,8 +34,8 @@ button:disabled{opacity:.55;cursor:wait}.muted{color:#65758a;font-size:13px}.mes
 <label for="description">Description (ঐচ্ছিক)</label>
 <textarea id="description" rows="2" placeholder="শিক্ষার্থীরা এখানে কী পাবে?"></textarea>
 <label for="file">HTML File নির্বাচন করুন</label>
-<input id="file" type="file" accept=".html,text/html">
-<p class="muted">শুধু একটি HTML ফাইল একবারে নির্বাচন করুন। মূল ফাইলের নাম ও বিষয়বস্তু অপরিবর্তিত থাকবে।</p>
+<input id="file" type="file" accept=".html,text/html" multiple>
+<p class="muted">ZIP থেকে বের করা ১০টি HTML ফাইল একসঙ্গে নির্বাচন করো। ফাইলের নাম অনুযায়ী বিভাগ ও শিরোনাম স্বয়ংক্রিয়ভাবে নির্ধারিত হবে।</p>
 <div class="warning">ফাইল আপলোড হলে Private Storage-এ থাকবে এবং Resource তালিকায় unpublished অবস্থায় যুক্ত হবে। Course ও resource প্রকাশ না করা পর্যন্ত শিক্ষার্থীরা এটি দেখতে পাবে না।</div>
 <button id="uploadButton" disabled>Private Storage-এ Upload করুন</button>
 <p id="uploadMessage" class="message" role="status">Admin session যাচাই হচ্ছে...</p>
@@ -58,30 +58,46 @@ let adminReady=false;
  if(profile?.role!=="admin"){$("authStatus").textContent="Access denied: এই অ্যাকাউন্টে Admin permission নেই।";return;}
  adminReady=true;$("uploadButton").disabled=false;
  $("authStatus").textContent="Admin verified ✓ — "+(user.email||"Academy Admin");
- $("uploadMessage").textContent="একটি HTML ফাইল নির্বাচন করে তথ্য পূরণ করুন।";
+ $("uploadMessage").textContent="ZIP থেকে বের করা ১০টি HTML ফাইল নির্বাচন করুন।";
 })();
 $("uploadButton").addEventListener("click",async()=>{
  if(!adminReady)return;
- const file=$("file").files[0],courseId=$("courseId").value.trim(),title=$("title").value.trim(),category=$("category").value;
- if(!file||!courseId||!title){$("uploadMessage").textContent="Course ID, Title এবং HTML File—সব পূরণ করুন।";return;}
- if(!file.name.toLowerCase().endsWith(".html")){$("uploadMessage").textContent="শুধু .html ফাইল আপলোড করা যাবে।";return;}
- const btn=$("uploadButton");btn.disabled=true;btn.textContent="আপলোড হচ্ছে...";
+ const files=Array.from($("file").files||[]),courseId=$("courseId").value.trim();
+ if(!files.length||!courseId){$("uploadMessage").textContent="Course ID এবং HTML Files নির্বাচন করুন।";return;}
+ const mapping={
+  "Delta_A1_Complete_Learning_System(1).html":{title:"German A1 Learning System",category:"app",description:"A1 course lessons, grammar, vocabulary and assessments."},
+  "Delta_A1_Email_Writing_Studio_Pro(1).html":{title:"Email Writing Studio PRO",category:"practice",description:"Formal and informal German A1 email writing practice."},
+  "Delta_A1_Master_Book.html":{title:"German A1 Complete Master Book",category:"book",description:"A1 grammar and structured learning master book."},
+  "Delta_A1_Smart_Drill.html":{title:"A1 Smart Drill",category:"practice",description:"Daily German A1 practice and growth tracker."},
+  "DELTA_DEUTSCH_A1_800_WORDS(3).html":{title:"German A1 Complete Master Wordbook",category:"book",description:"800 essential German A1 words with Bangla and English meanings."},
+  "DELTA_DEUTSCH_A1_EXAM(1).html":{title:"A1 Model Exam",category:"exam",description:"German A1 model examination and timed assessment."},
+  "delta_deutsch_academy_german_learning_system.html":{title:"German Learning System",category:"app",description:"Comprehensive German learning resources and practice."},
+  "delta_deutsch_academy_interactive_a1_vocabulary_book.html":{title:"A1 Vocabulary Book",category:"book",description:"Interactive German A1 vocabulary book."},
+  "Delta_Deutsch_Self_Introduction(1).html":{title:"German A1 Speaking Studio",category:"practice",description:"Self-introduction, speaking sentences and pronunciation practice."},
+  "DELTA_GERMAN_A1_SMART_APP.html":{title:"German A1 Smart Wordbook",category:"app",description:"Interactive wordbook with vocabulary practice."}
+ };
+ const unknown=files.filter(x=>!mapping[x.name]||!x.name.toLowerCase().endsWith(".html"));
+ if(unknown.length){$("uploadMessage").textContent="অচেনা ফাইলের নাম পাওয়া গেছে:\n"+unknown.map(x=>x.name).join("\n")+"\nসঠিক ১০টি মূল ফাইল নির্বাচন করুন।";return;}
+ const btn=$("uploadButton");btn.disabled=true;btn.textContent="১০টি ফাইল আপলোড হচ্ছে...";
+ const outcomes=[];
  try{
-  const safeName=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").replace(/-+/g,"-");
-  const path=courseId+"/"+category+"/"+Date.now()+"-"+safeName;
-  const {error:uploadError}=await db.storage.from("dda-learning-content").upload(path,file,{contentType:"text/html",upsert:false});
-  if(uploadError)throw uploadError;
-  const {error:insertError}=await db.from("course_resources").insert({
-   course_id:courseId,title,category,storage_path:path,
-   description:$("description").value.trim()||null,is_published:false
-  });
-  if(insertError){
-   await db.storage.from("dda-learning-content").remove([path]);
-   throw insertError;
+  for(let i=0;i<files.length;i++){
+   const file=files[i],meta=mapping[file.name];
+   const safeName=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").replace(/-+/g,"-");
+   const path=courseId+"/"+meta.category+"/"+Date.now()+"-"+i+"-"+safeName;
+   const {error:uploadError}=await db.storage.from("dda-learning-content").upload(path,file,{contentType:"text/html",upsert:false});
+   if(uploadError)throw new Error(file.name+": "+uploadError.message);
+   const {error:insertError}=await db.from("course_resources").insert({
+    course_id:courseId,title:meta.title,category:meta.category,storage_path:path,
+    description:meta.description,is_published:false,sort_order:i+1
+   });
+   if(insertError){await db.storage.from("dda-learning-content").remove([path]);throw new Error(file.name+": "+insertError.message);}
+   outcomes.push(meta.title+" ✓");
+   $("uploadMessage").textContent="আপলোড হয়েছে "+outcomes.length+" / "+files.length+"\n"+outcomes.join("\n");
   }
-  $("uploadMessage").textContent="সফলভাবে Private Storage-এ যুক্ত হয়েছে ✓\nফাইল: "+file.name+"\nPath: "+path+"\nStatus: Unpublished";
-  $("file").value="";$("title").value="";$("description").value="";
- }catch(e){$("uploadMessage").textContent="Upload ব্যর্থ: "+(e.message||String(e));}
+  $("uploadMessage").textContent="সব "+outcomes.length+"টি HTML ফাইল Private Storage-এ যুক্ত হয়েছে ✓\n"+outcomes.join("\n")+"\nসবগুলো Unpublished রাখা হয়েছে।";
+  $("file").value="";
+ }catch(e){$("uploadMessage").textContent="কিছু ফাইল আপলোড হয়েছে, তবে একটি ধাপে সমস্যা হয়েছে।\n"+(e.message||String(e))+"\nসফল ফাইলগুলো উপরের তালিকায় দেখুন।";}
  finally{btn.disabled=false;btn.textContent="Private Storage-এ Upload করুন";}
 });
 </script>
