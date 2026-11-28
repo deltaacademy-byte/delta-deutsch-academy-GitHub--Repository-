@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102a56">
+  <title>Student Portal | DELTA DEUTSCH ACADEMY</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="DELTA DEUTSCH ACADEMY home">
+      <span class="brand-mark">D</span>
+      <span><strong>DELTA DEUTSCH ACADEMY</strong><small>GERMAN LANGUAGE LEARNING</small></span>
+    </a>
+    <span class="secure-label"><span class="pulse"></span> STUDENT PORTAL</span>
+  </header>
+
+  <main class="shell">
+    <section id="loginView" class="login-layout">
+      <div class="welcome-panel">
+        <p class="eyebrow">WILLKOMMEN · WELCOME</p>
+        <h1>জার্মান শেখার যাত্রা<br><span>শুরু হোক এখান থেকে।</span></h1>
+        <p class="welcome-copy">তোমার ক্লাস, লেসন, নোট ও শেখার অগ্রগতি—সবকিছু এক জায়গায়।</p>
+        <div class="feature-list">
+          <div><span>01</span> A1–B2 German Courses</div>
+          <div><span>02</span> Video Lessons & PDF Notes</div>
+          <div><span>03</span> Vocabulary, Quizzes & Progress</div>
+        </div>
+        <div class="german-stamp">LERNEN · ÜBEN · ERFOLG</div>
+      </div>
+      <div class="login-card">
+        <div class="card-icon">✦</div>
+        <p class="eyebrow dark">STUDENT ACCESS</p>
+        <h2>শিক্ষার্থী লগইন</h2>
+        <p class="muted">Academy থেকে পাওয়া Email ও Password দিয়ে প্রবেশ করো।</p>
+        <form id="loginForm">
+          <label for="email">Email Address</label>
+          <input id="email" type="email" autocomplete="username" placeholder="student@example.com" required>
+          <label for="password">Password</label>
+          <div class="password-wrap">
+            <input id="password" type="password" autocomplete="current-password" placeholder="তোমার পাসওয়ার্ড" required>
+            <button type="button" id="togglePassword" class="show-password" aria-label="Show password">দেখুন</button>
+          </div>
+          <button class="primary-btn" type="submit" id="loginButton">লগইন করুন <span>→</span></button>
+          <button class="text-btn" type="button" id="forgotButton">পাসওয়ার্ড ভুলে গেছ?</button>
+          <p id="loginMessage" class="message" role="status"></p>
+        </form>
+        <p class="small-note">নতুন অ্যাকাউন্ট তৈরি করতে পারবে না। Academy কর্তৃপক্ষ শিক্ষার্থীদের অ্যাকাউন্ট প্রদান করবে।</p>
+      </div>
+    </section>
+
+    <section id="dashboardView" class="dashboard hidden">
+      <div class="dashboard-head">
+        <div><p class="eyebrow dark">STUDENT DASHBOARD</p><h1>স্বাগতম, <span id="studentName">শিক্ষার্থী</span>!</h1><p class="muted">আজকের শেখার অগ্রগতি এখান থেকে চালিয়ে যাও।</p></div>
+        <button id="logoutButton" class="outline-btn">লগআউট ↗</button>
+      </div>
+      <div class="stats-grid">
+        <article class="stat-card"><span class="stat-icon">▤</span><div><strong id="courseCount">0</strong><small>আমার কোর্স</small></div></article>
+        <article class="stat-card"><span class="stat-icon">▶</span><div><strong id="lessonCount">0</strong><small>মোট লেসন</small></div></article>
+        <article class="stat-card"><span class="stat-icon">✓</span><div><strong id="progressCount">0%</strong><small>সম্পন্ন অগ্রগতি</small></div></article>
+      </div>
+      <div class="section-heading"><div><p class="eyebrow dark">YOUR LEARNING</p><h2>আমার কোর্সসমূহ</h2></div></div>
+      <div id="courseGrid" class="course-grid"><div class="empty-state">কোর্স লোড হচ্ছে...</div></div>
+      <div class="section-heading lesson-heading"><div><p class="eyebrow dark">COURSE CONTENT</p><h2 id="lessonTitle">লেসন ও রিসোর্স</h2></div></div>
+      <div id="lessonList" class="lesson-list"><div class="empty-state">কোনো কোর্স নির্বাচন করা হয়নি।</div></div>
+      <p id="dashboardMessage" class="message" role="status"></p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>© <span id="year"></span> DELTA DEUTSCH ACADEMY</span>
+    <span>MD SHAFIUL ALAM · CEO</span>
+  </footer>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <button id="closeModal" class="modal-close" aria-label="Close">×</button>
+      <p class="eyebrow dark">ACCOUNT RECOVERY</p><h2 id="modalTitle">পাসওয়ার্ড রিসেট</h2>
+      <p class="muted">তোমার অ্যাকাউন্টের Email দিলে পাসওয়ার্ড রিসেটের নির্দেশনা পাঠানো হবে।</p>
+      <form id="resetForm"><label for="resetEmail">Email Address</label><input id="resetEmail" type="email" required placeholder="student@example.com"><button class="primary-btn" type="submit">রিসেট লিংক পাঠান →</button><p id="resetMessage" class="message" role="status"></p></form>
+    </div>
+  </div>
+</body>
+</html>
