@@ -175,8 +175,22 @@ with check (
 drop policy if exists "Students update own progress" on public.lesson_progress;
 create policy "Students update own progress" on public.lesson_progress
 for update to authenticated
-using (student_id = (select auth.uid()))
-with check (student_id = (select auth.uid()));
+using (
+  student_id = (select auth.uid())
+  and exists (
+    select 1 from public.lessons l
+    join public.enrollments e on e.course_id = l.course_id
+    where l.id = lesson_id and e.student_id = (select auth.uid())
+  )
+)
+with check (
+  student_id = (select auth.uid())
+  and exists (
+    select 1 from public.lessons l
+    join public.enrollments e on e.course_id = l.course_id
+    where l.id = lesson_id and e.student_id = (select auth.uid())
+  )
+);
 
 drop policy if exists "Admins manage progress" on public.lesson_progress;
 create policy "Admins manage progress" on public.lesson_progress
