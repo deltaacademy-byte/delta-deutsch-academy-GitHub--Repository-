@@ -18,12 +18,25 @@ button:disabled{opacity:.55;cursor:wait}.muted{color:#65758a;font-size:13px}.mes
 <body>
 <header><strong>🇩🇪 DELTA DEUTSCH ACADEMY</strong><div>ADMIN RESOURCE MANAGER · PRIVATE STORAGE</div></header>
 <main>
-<section class="card">
-<h1>Private Learning Files Upload</h1>
-<p class="muted">এই পেজে শুধু Academy Admin লগইন করা থাকলে ফাইল আপলোড করা যাবে। শিক্ষার্থীদের জন্য প্রকাশ না করা পর্যন্ত ফাইল Dashboard-এ দেখা যাবে না।</p>
+<section class="card" id="loginCard">
+<h1>Academy Admin Login</h1>
+<p class="muted">আপনার Academy Admin Email ও Password দিয়ে প্রবেশ করুন। Student account দিয়ে ফাইল আপলোড করা যাবে না।</p>
 <div id="authStatus" class="message">Admin session যাচাই হচ্ছে...</div>
+<form id="adminLoginForm">
+<label for="adminEmail">Admin Email</label>
+<input id="adminEmail" type="email" autocomplete="username" placeholder="আপনার Admin Email" required>
+<label for="adminPassword">Password</label>
+<input id="adminPassword" type="password" autocomplete="current-password" placeholder="Admin Password" required>
+<button id="adminLoginButton" type="submit">Admin Login করুন</button>
+</form>
 </section>
-<section class="card">
+<section class="card" id="uploadCard" hidden>
+<h1>Private Learning Files Upload</h1>
+<p class="muted">শুধু যাচাইকৃত Academy Admin এখানে ফাইল আপলোড করতে পারবেন। শিক্ষার্থীদের জন্য প্রকাশ না করা পর্যন্ত ফাইল Dashboard-এ দেখা যাবে না।</p>
+<div id="adminVerified" class="message">Admin verified ✓</div>
+<button id="adminLogoutButton" type="button">Admin Logout</button>
+</section>
+<section class="card" id="uploadFormCard" hidden>
 <h2>নতুন Learning Resource যুক্ত করুন</h2>
 <label for="courseId">Course ID</label>
 <input id="courseId" value="9bbf8f67-a379-4e22-8fe1-b58d86fc831c">
@@ -48,29 +61,55 @@ button:disabled{opacity:.55;cursor:wait}.muted{color:#65758a;font-size:13px}.mes
 <script>
 const SUPABASE_URL="https://pgcjnxvitgwyrvdrzgrz.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_0y3WqXTL57bZU5hruW46ow_vWStzclQ";
-const db=supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
 let adminReady=false;
-(async()=>{
+function showAdminUpload(user){
+ adminReady=true;
+ $("loginCard").hidden=true;
+ $("uploadCard").hidden=false;
+ $("uploadFormCard").hidden=false;
+ $("uploadButton").disabled=false;
+ $("adminVerified").textContent="Admin verified ✓ — "+(user.email||"Academy Admin");
+ $("uploadMessage").textContent="ZIP থেকে বের করা ১০টি Original HTML ফাইল নির্বাচন করুন।";
+}
+function showAdminLogin(message){
+ adminReady=false;
+ $("loginCard").hidden=false;
+ $("uploadCard").hidden=true;
+ $("uploadFormCard").hidden=true;
+ $("uploadButton").disabled=true;
+ $("authStatus").textContent=message;
+}
+async function verifyAdminSession(){
  const {data:{user},error}=await db.auth.getUser();
- if(error||!user){$("authStatus").textContent="Admin লগইন পাওয়া যায়নি। প্রথমে Student Portal-এ Admin account দিয়ে login করুন, তারপর এই পেজ খুলুন।";return;}
+ if(error||!user){showAdminLogin("Admin Email ও Password দিয়ে Login করুন।");return;}
  const {data:profile,error:profileError}=await db.from("profiles").select("id,role").eq("id",user.id).maybeSingle();
- if(profileError){
-  $("authStatus").textContent="Profile যাচাই করা যায়নি: "+profileError.message+"\nLogin session পাওয়া গেছে, কিন্তু profiles টেবিল পড়তে সমস্যা হচ্ছে।";
-  return;
- }
- if(!profile){
-  $("authStatus").textContent="এই Login account-এর profiles record পাওয়া যায়নি।\nAuth user ID: "+user.id+"\nSupabase public.profiles-এ একই ID আছে কি না Admin যাচাই করুন।";
-  return;
- }
+ if(profileError){showAdminLogin("Profile যাচাই করা যায়নি: "+profileError.message);return;}
+ if(!profile){showAdminLogin("এই account-এর Academy profile পাওয়া যায়নি। সঠিক Admin account ব্যবহার করুন।");return;}
  if(profile.role!=="admin"){
-  $("authStatus").textContent="এই account-এর role হলো: "+(profile.role||"খালি")+" — Admin নয়।\nAuth user ID: "+user.id+"\nprofiles.id-এর সঙ্গে এই ID মিলিয়ে সঠিক Admin account নিশ্চিত করুন।";
+  await db.auth.signOut();
+  showAdminLogin("এই Email-এর account role হলো “"+(profile.role||"খালি")+"” — Admin নয়। সঠিক Admin Email দিয়ে Login করুন।");
   return;
  }
- adminReady=true;$("uploadButton").disabled=false;
- $("authStatus").textContent="Admin verified ✓ — "+(user.email||"Academy Admin");
- $("uploadMessage").textContent="ZIP থেকে বের করা ১০টি HTML ফাইল নির্বাচন করুন।";
-})();
+ showAdminUpload(user);
+}
+$("adminLoginForm").addEventListener("submit",async(event)=>{
+ event.preventDefault();
+ const button=$("adminLoginButton");button.disabled=true;button.textContent="যাচাই হচ্ছে...";
+ const email=$("adminEmail").value.trim(),password=$("adminPassword").value;
+ const {error}=await db.auth.signInWithPassword({email,password});
+ button.disabled=false;button.textContent="Admin Login করুন";
+ if(error){showAdminLogin(/invalid login credentials/i.test(error.message)?"Email অথবা Password সঠিক নয়। আবার চেষ্টা করুন।":"Login করা যায়নি: "+error.message);return;}
+ await verifyAdminSession();
+ $("adminPassword").value="";
+});
+$("adminLogoutButton").addEventListener("click",async()=>{
+ await db.auth.signOut();
+ $("adminEmail").value="";$("adminPassword").value="";
+ showAdminLogin("নিরাপদে Logout হয়েছে। আবার প্রয়োজন হলে Admin Login করুন।");
+});
+verifyAdminSession();
 $("uploadButton").addEventListener("click",async()=>{
  if(!adminReady)return;
  const files=Array.from($("file").files||[]),courseId=$("courseId").value.trim();
