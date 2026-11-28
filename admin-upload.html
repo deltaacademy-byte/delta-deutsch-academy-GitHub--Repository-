@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Academy Resource Manager | DELTA DEUTSCH ACADEMY</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#10284b;--gold:#e9b83f;--bg:#f3f6fb;--line:#dce5ef}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#203047;font-family:Arial,"Noto Sans Bengali",sans-serif;line-height:1.6}
+header{background:var(--navy);color:white;padding:22px 5%;border-bottom:4px solid var(--gold)}
+main{max-width:850px;margin:28px auto;padding:0 15px}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:16px}
+h1,h2{margin-top:0}label{display:block;font-weight:bold;margin:12px 0 5px;color:var(--navy)}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:white}
+button{border:0;border-radius:9px;padding:11px 16px;background:var(--navy);color:white;font-weight:bold;cursor:pointer;margin-top:14px}
+button:disabled{opacity:.55;cursor:wait}.muted{color:#65758a;font-size:13px}.message{padding:10px;border-radius:8px;background:#edf3fa;white-space:pre-wrap}
+.warning{background:#fff6df;border-left:4px solid var(--gold);padding:12px;border-radius:8px}
+</style></head>
+<body>
+<header><strong>🇩🇪 DELTA DEUTSCH ACADEMY</strong><div>ADMIN RESOURCE MANAGER · PRIVATE STORAGE</div></header>
+<main>
+<section class="card">
+<h1>Private Learning Files Upload</h1>
+<p class="muted">এই পেজে শুধু Academy Admin লগইন করা থাকলে ফাইল আপলোড করা যাবে। শিক্ষার্থীদের জন্য প্রকাশ না করা পর্যন্ত ফাইল Dashboard-এ দেখা যাবে না।</p>
+<div id="authStatus" class="message">Admin session যাচাই হচ্ছে...</div>
+</section>
+<section class="card">
+<h2>নতুন Learning Resource যুক্ত করুন</h2>
+<label for="courseId">Course ID</label>
+<input id="courseId" value="9bbf8f67-a379-4e22-8fe1-b58d86fc831c">
+<label for="title">Resource Title</label>
+<input id="title" placeholder="যেমন: German A1 Complete Master Book">
+<label for="category">Category</label>
+<select id="category"><option value="app">Interactive App</option><option value="book">Digital Book</option><option value="practice">Practice</option><option value="exam">Model Exam</option></select>
+<label for="description">Description (ঐচ্ছিক)</label>
+<textarea id="description" rows="2" placeholder="শিক্ষার্থীরা এখানে কী পাবে?"></textarea>
+<label for="file">HTML File নির্বাচন করুন</label>
+<input id="file" type="file" accept=".html,text/html">
+<p class="muted">শুধু একটি HTML ফাইল একবারে নির্বাচন করুন। মূল ফাইলের নাম ও বিষয়বস্তু অপরিবর্তিত থাকবে।</p>
+<div class="warning">ফাইল আপলোড হলে Private Storage-এ থাকবে এবং Resource তালিকায় unpublished অবস্থায় যুক্ত হবে। Course ও resource প্রকাশ না করা পর্যন্ত শিক্ষার্থীরা এটি দেখতে পাবে না।</div>
+<button id="uploadButton" disabled>Private Storage-এ Upload করুন</button>
+<p id="uploadMessage" class="message" role="status">Admin session যাচাই হচ্ছে...</p>
+</section>
+<section class="card">
+<h2>নিরাপত্তা</h2>
+<ul><li>Bucket: <b>dda-learning-content</b> (Private)</li><li>Storage RLS দিয়ে Admin upload এবং enrolled student read নিয়ন্ত্রিত।</li><li>Dashboard ১০ মিনিটের signed URL তৈরি করবে।</li><li>এই পেজে কোনো service-role বা secret key নেই।</li></ul>
+</section>
+</main>
+<script>
+const SUPABASE_URL="https://pgcjnxvitgwyrvdrzgrz.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_0y3WqXTL57bZU5hruW46ow_vWStzclQ";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const $=id=>document.getElementById(id);
+let adminReady=false;
+(async()=>{
+ const {data:{user},error}=await db.auth.getUser();
+ if(error||!user){$("authStatus").textContent="Admin লগইন পাওয়া যায়নি। প্রথমে Student Portal-এ Admin account দিয়ে login করুন, তারপর এই পেজ খুলুন।";return;}
+ const {data:profile}=await db.from("profiles").select("role").eq("id",user.id).maybeSingle();
+ if(profile?.role!=="admin"){$("authStatus").textContent="Access denied: এই অ্যাকাউন্টে Admin permission নেই।";return;}
+ adminReady=true;$("uploadButton").disabled=false;
+ $("authStatus").textContent="Admin verified ✓ — "+(user.email||"Academy Admin");
+ $("uploadMessage").textContent="একটি HTML ফাইল নির্বাচন করে তথ্য পূরণ করুন।";
+})();
+$("uploadButton").addEventListener("click",async()=>{
+ if(!adminReady)return;
+ const file=$("file").files[0],courseId=$("courseId").value.trim(),title=$("title").value.trim(),category=$("category").value;
+ if(!file||!courseId||!title){$("uploadMessage").textContent="Course ID, Title এবং HTML File—সব পূরণ করুন।";return;}
+ if(!file.name.toLowerCase().endsWith(".html")){$("uploadMessage").textContent="শুধু .html ফাইল আপলোড করা যাবে।";return;}
+ const btn=$("uploadButton");btn.disabled=true;btn.textContent="আপলোড হচ্ছে...";
+ try{
+  const safeName=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").replace(/-+/g,"-");
+  const path=courseId+"/"+category+"/"+Date.now()+"-"+safeName;
+  const {error:uploadError}=await db.storage.from("dda-learning-content").upload(path,file,{contentType:"text/html",upsert:false});
+  if(uploadError)throw uploadError;
+  const {error:insertError}=await db.from("course_resources").insert({
+   course_id:courseId,title,category,storage_path:path,
+   description:$("description").value.trim()||null,is_published:false
+  });
+  if(insertError){
+   await db.storage.from("dda-learning-content").remove([path]);
+   throw insertError;
+  }
+  $("uploadMessage").textContent="সফলভাবে Private Storage-এ যুক্ত হয়েছে ✓\nফাইল: "+file.name+"\nPath: "+path+"\nStatus: Unpublished";
+  $("file").value="";$("title").value="";$("description").value="";
+ }catch(e){$("uploadMessage").textContent="Upload ব্যর্থ: "+(e.message||String(e));}
+ finally{btn.disabled=false;btn.textContent="Private Storage-এ Upload করুন";}
+});
+</script>
+</body></html>
