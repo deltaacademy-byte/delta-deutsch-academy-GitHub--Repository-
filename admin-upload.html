@@ -54,8 +54,19 @@ let adminReady=false;
 (async()=>{
  const {data:{user},error}=await db.auth.getUser();
  if(error||!user){$("authStatus").textContent="Admin লগইন পাওয়া যায়নি। প্রথমে Student Portal-এ Admin account দিয়ে login করুন, তারপর এই পেজ খুলুন।";return;}
- const {data:profile}=await db.from("profiles").select("role").eq("id",user.id).maybeSingle();
- if(profile?.role!=="admin"){$("authStatus").textContent="Access denied: এই অ্যাকাউন্টে Admin permission নেই।";return;}
+ const {data:profile,error:profileError}=await db.from("profiles").select("id,role").eq("id",user.id).maybeSingle();
+ if(profileError){
+  $("authStatus").textContent="Profile যাচাই করা যায়নি: "+profileError.message+"\nLogin session পাওয়া গেছে, কিন্তু profiles টেবিল পড়তে সমস্যা হচ্ছে।";
+  return;
+ }
+ if(!profile){
+  $("authStatus").textContent="এই Login account-এর profiles record পাওয়া যায়নি।\nAuth user ID: "+user.id+"\nSupabase public.profiles-এ একই ID আছে কি না Admin যাচাই করুন।";
+  return;
+ }
+ if(profile.role!=="admin"){
+  $("authStatus").textContent="এই account-এর role হলো: "+(profile.role||"খালি")+" — Admin নয়।\nAuth user ID: "+user.id+"\nprofiles.id-এর সঙ্গে এই ID মিলিয়ে সঠিক Admin account নিশ্চিত করুন।";
+  return;
+ }
  adminReady=true;$("uploadButton").disabled=false;
  $("authStatus").textContent="Admin verified ✓ — "+(user.email||"Academy Admin");
  $("uploadMessage").textContent="ZIP থেকে বের করা ১০টি HTML ফাইল নির্বাচন করুন।";
@@ -78,6 +89,8 @@ $("uploadButton").addEventListener("click",async()=>{
  };
  const unknown=files.filter(x=>!mapping[x.name]||!x.name.toLowerCase().endsWith(".html"));
  if(unknown.length){$("uploadMessage").textContent="অচেনা ফাইলের নাম পাওয়া গেছে:\n"+unknown.map(x=>x.name).join("\n")+"\nসঠিক ১০টি মূল ফাইল নির্বাচন করুন।";return;}
+ if(files.length!==10){$("uploadMessage").textContent="নিরাপত্তার জন্য একসঙ্গে ঠিক ১০টি Original HTML ফাইল নির্বাচন করতে হবে। এখন নির্বাচন করা হয়েছে: "+files.length+"টি।";return;}
+ if(new Set(files.map(x=>x.name)).size!==10){$("uploadMessage").textContent="একই নামের duplicate ফাইল আছে। সঠিক ১০টি আলাদা Original ফাইল নির্বাচন করুন।";return;}
  const btn=$("uploadButton");btn.disabled=true;btn.textContent="১০টি ফাইল আপলোড হচ্ছে...";
  const outcomes=[];
  try{
