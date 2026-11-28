@@ -74,10 +74,40 @@ $("resetForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const email = $("resetEmail").value.trim();
   const { error } = await db.auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.origin + window.location.pathname
+    redirectTo: "https://deltaacademy-byte.github.io/delta-deutsch-academy-GitHub--Repository-/"
   });
   if (error) return message($("resetMessage"), friendlyError(error));
   message($("resetMessage"), "যদি এই Email-এ অ্যাকাউন্ট থাকে, তাহলে রিসেট নির্দেশনা পাঠানো হবে।", true);
+});
+
+db.auth.onAuthStateChange((event) => {
+  if (event === "PASSWORD_RECOVERY") {
+    $("recoveryModal").classList.remove("hidden");
+    $("newPassword").focus();
+  }
+});
+
+$("recoveryForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const password = $("newPassword").value;
+  const confirm = $("confirmNewPassword").value;
+  if (password.length < 8) return message($("recoveryMessage"), "Password কমপক্ষে ৮ অক্ষরের হতে হবে।");
+  if (password !== confirm) return message($("recoveryMessage"), "দুটি Password মিলছে না। আবার লিখুন।");
+  const button = $("recoveryForm").querySelector("button[type=submit]");
+  button.disabled = true;
+  button.textContent = "পরিবর্তন হচ্ছে...";
+  const { error } = await db.auth.updateUser({ password });
+  button.disabled = false;
+  button.textContent = "Password পরিবর্তন করুন →";
+  if (error) return message($("recoveryMessage"), friendlyError(error));
+  $("newPassword").value = "";
+  $("confirmNewPassword").value = "";
+  message($("recoveryMessage"), "Password সফলভাবে পরিবর্তন হয়েছে। এখন নতুন Password দিয়ে Login করুন।", true);
+  setTimeout(() => {
+    $("recoveryModal").classList.add("hidden");
+    db.auth.signOut();
+    showLogin();
+  }, 1800);
 });
 
 async function loadDashboard() {
