@@ -12,7 +12,7 @@ main{max-width:850px;margin:28px auto;padding:0 15px}.card{background:white;bord
 h1,h2{margin-top:0}label{display:block;font-weight:bold;margin:12px 0 5px;color:var(--navy)}
 input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:white}
 button{border:0;border-radius:9px;padding:11px 16px;background:var(--navy);color:white;font-weight:bold;cursor:pointer;margin-top:14px}
-button:disabled{opacity:.55;cursor:wait}.muted{color:#65758a;font-size:13px}.message{padding:10px;border-radius:8px;background:#edf3fa;white-space:pre-wrap}
+button:disabled{opacity:.55;cursor:wait}[hidden]{display:none!important}.muted{color:#65758a;font-size:13px}.message{padding:10px;border-radius:8px;background:#edf3fa;white-space:pre-wrap}
 .warning{background:#fff6df;border-left:4px solid var(--gold);padding:12px;border-radius:8px}
 </style></head>
 <body>
@@ -130,6 +130,8 @@ $("adminRecoveryForm").addEventListener("submit",async(event)=>{
  if(password.length<8){$("recoveryStatus").textContent="Password কমপক্ষে ৮ অক্ষরের হতে হবে।";return;}
  if(password!==confirm){$("recoveryStatus").textContent="দুটি Password মিলছে না।";return;}
  const button=$("saveAdminPassword");button.disabled=true;button.textContent="পরিবর্তন হচ্ছে...";
+ const {data:{session},error:sessionError}=await db.auth.getSession();
+ if(sessionError||!session){$("recoveryStatus").textContent="Recovery session পাওয়া যায়নি। এই পেজটি বন্ধ করে নতুন Reset Email পাঠান এবং নতুন Email-এর লিংকটি একই ব্রাউজারে খুলুন।";return;}
  const {error}=await db.auth.updateUser({password});
  button.disabled=false;button.textContent="Password পরিবর্তন করুন";
  if(error){$("recoveryStatus").textContent="Password পরিবর্তন হয়নি: "+error.message;return;}
