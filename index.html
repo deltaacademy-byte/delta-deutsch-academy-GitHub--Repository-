@@ -122,11 +122,28 @@ async function unlockAll(){
 }
 document.getElementById("loginBtn").addEventListener("click",unlockAll);
 passwordEl.addEventListener("keydown",event=>{if(event.key==="Enter")unlockAll();});
-document.querySelectorAll("[data-app]").forEach(button=>button.addEventListener("click",()=>{
+document.querySelectorAll("[data-app]").forEach(button=>button.addEventListener("click",async()=>{
  const session=readSession();
  if(!session){setStatus("অ্যাপ খোলার আগে Academy Password দিয়ে Unlock করুন।");passwordEl.focus();return;}
  const url=session[button.dataset.app];
- if(url)location.href=url;else setStatus("এই অ্যাপের নিরাপদ লিংক পাওয়া যায়নি। আবার Unlock করুন।");
+ if(!url){setStatus("এই অ্যাপের নিরাপদ লিংক পাওয়া যায়নি। আবার Unlock করুন।");return;}
+ const appTab=window.open("about:blank","_blank");
+ if(!appTab){setStatus("নতুন ট্যাব খোলার অনুমতি দিন, তারপর আবার Open App চাপুন।");return;}
+ appTab.document.write("<p style='font-family:Arial;padding:24px'>DELTA DEUTSCH ACADEMY — অ্যাপ লোড হচ্ছে…</p>");
+ setStatus("অ্যাপটি নিরাপদভাবে লোড হচ্ছে…",true);
+ try{
+  const response=await fetch(url,{method:"GET"});
+  if(!response.ok)throw new Error("অ্যাপ ফাইল লোড হয়নি ("+response.status+")");
+  const html=await response.text();
+  if(!html.trim().toLowerCase().startsWith("<!doctype")&&!html.trim().toLowerCase().startsWith("<html"))throw new Error("ফাইলটি সঠিক HTML পেজ হিসেবে পাওয়া যায়নি।");
+  const blob=new Blob([html],{type:"text/html;charset=utf-8"});
+  const blobUrl=URL.createObjectURL(blob);
+  appTab.location.replace(blobUrl);
+  setStatus("অ্যাপ খোলা হয়েছে।",true);
+ }catch(error){
+  appTab.close();
+  setStatus("অ্যাপ খোলা যায়নি: "+(error.message||"Network/CORS সমস্যা"));
+ }
 }));
 logoutBtn.addEventListener("click",()=>{
  localStorage.removeItem(CACHE_KEY);localStorage.removeItem(EXPIRY_KEY);signedApps={};
