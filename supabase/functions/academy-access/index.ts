@@ -9,10 +9,10 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const APP_FILES: Record<string, string> = {
-  "wordbook": "wordbook/German-A1-Wordbook-v2.html",
-  "email-studio": "email-studio/Delta_A1_Email_Writing_Studio_Pro(2).html",
-  "grammar-master": "grammar-master/DELTA_A1_Grammar_Master_v2.html",
-  "word-racer": "word-racer/Delta_German_Word_Racer_v5(1).html",
+  "wordbook": "wordbook/German-A1-Wordbook-v2(1).html",
+  "email-studio": "email-studio/Delta_A1_Email_Writing_Studio_Pro(3).html",
+  "grammar-master": "grammar-master/DELTA_DEUTSCH_ACADEMY_German_A1_Master_Book_v8.html",
+  "word-racer": "word-racer/Delta_German_Word_Racer_v5(2).html",
 };
 const enc = (v: Uint8Array) => btoa(String.fromCharCode(...v)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const dec = (v: string) => Uint8Array.from(atob(v.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
