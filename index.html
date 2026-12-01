@@ -1,15 +1,82 @@
 <!doctype html>
-<html lang="bn">
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="refresh" content="0; url=./secure/">
-  <title>DELTA DEUTSCH ACADEMY | Learning Apps</title>
-  <link rel="canonical" href="https://deltaacademy-byte.github.io/delta-deutsch-academy-GitHub--Repository-/secure/">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DELTA DEUTSCH ACADEMY | Secure Apps</title>
+<style>
+:root{--navy:#10264a;--gold:#d6ad45;--ink:#17243a;--muted:#64748b;--line:#dbe3ee}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif;background:linear-gradient(135deg,#edf2f8,#fffaf0);color:var(--ink);min-height:100vh}
+header{background:var(--navy);color:white;padding:26px 18px;text-align:center;border-bottom:4px solid var(--gold)}
+.logo{font-size:12px;letter-spacing:3px;color:#f0cf75;font-weight:800}h1{margin:9px 0 5px;font-size:clamp(22px,4vw,32px)}header p{margin:0;color:#dce5f2;font-size:13px}
+main{max-width:900px;margin:30px auto;padding:0 16px}.intro{text-align:center;margin-bottom:22px}.intro h2{color:var(--navy);margin-bottom:6px}.intro p{color:var(--muted);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:19px;box-shadow:0 8px 26px #10264a0c}
+.card .tag{font-size:11px;color:#8a6718;font-weight:800;letter-spacing:1px}.card h3{margin:9px 0 6px;color:var(--navy)}.card p{margin:0 0 15px;color:var(--muted);font-size:13px;min-height:34px}
+button{border:0;background:var(--navy);color:white;border-radius:10px;padding:11px 15px;font-weight:700;cursor:pointer;width:100%}button:hover{background:#1c3d6d}
+.panel{max-width:460px;margin:22px auto 0;background:white;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 8px 26px #10264a0c}
+label{display:block;font-weight:700;font-size:13px;margin:12px 0 7px}input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px}
+.status{font-size:13px;margin-top:12px;min-height:18px;color:#a33}.fine{font-size:11px;color:var(--muted);text-align:center;margin:18px}
+.hidden{display:none!important}.selected{color:var(--navy);font-weight:800}
+</style>
 </head>
 <body>
-  <p>DELTA DEUTSCH ACADEMY Learning Apps খুলছে...</p>
-  <p><a href="./secure/">এখানে ক্লিক করুন</a></p>
-  <script>location.replace("./secure/");</script>
-</body>
-</html>
+<header><div class="logo">ΔD · SECURE LEARNING ACCESS</div><h1>DELTA DEUTSCH ACADEMY</h1><p>GERMAN LANGUAGE LEARNING APPS</p></header>
+<main>
+<div class="intro"><h2>Academy Learning Apps</h2><p>একবার Common Password দিয়ে প্রবেশ করুন। অ্যাক্সেস ২৪ ঘণ্টা কার্যকর থাকবে।</p></div>
+<section class="grid" id="apps">
+<article class="card"><div class="tag">A1 VOCABULARY</div><h3>German A1 Smart Wordbook</h3><p>শব্দভান্ডার, Article, Quiz ও Revision Practice</p><button data-app="wordbook">Open App</button></article>
+<article class="card"><div class="tag">A1 WRITING</div><h3>Email Writing Studio</h3><p>German Email ও Letter Writing Practice</p><button data-app="email-studio">Open App</button></article>
+<article class="card"><div class="tag">A1 GRAMMAR</div><h3>A1 Grammar Master</h3><p>Grammar rules, examples ও exercises</p><button data-app="grammar-master">Open App</button></article>
+<article class="card"><div class="tag">A1 VOCABULARY GAME</div><h3>German Word Racer</h3><p>Vocabulary learning game ও practice</p><button data-app="word-racer">Open App</button></article>
+</section>
+<section class="panel hidden" id="loginPanel">
+<div class="selected" id="selectedApp">Secure App Access</div>
+<label for="password">Common Academy Password</label>
+<input id="password" type="password" autocomplete="current-password" placeholder="Enter common password">
+<button id="continueBtn" style="margin-top:13px">Unlock & Continue</button>
+<div class="status" id="status" role="status"></div>
+</section>
+<p class="fine">Protected learning access · 24-hour session · DELTA DEUTSCH ACADEMY</p>
+</main>
+<script>
+const FUNCTION_URL="https://pgcjnxvitgwyrvdrzgrz.supabase.co/functions/v1/academy-access";
+const ANON_KEY="sb_publishable_0y3WqXTL57bZU5hruW46ow_vWStzclQ";
+const appNames={"wordbook":"German A1 Smart Wordbook","email-studio":"Email Writing Studio","grammar-master":"A1 Grammar Master","word-racer":"German Word Racer"};
+let chosenApp=null;
+const panel=document.getElementById("loginPanel"),statusEl=document.getElementById("status"),passwordEl=document.getElementById("password");
+function setStatus(t,ok=false){statusEl.textContent=t;statusEl.style.color=ok?"#18794e":"#a33"}
+async function callFunction(body){
+ const res=await fetch(FUNCTION_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":ANON_KEY,"Authorization":"Bearer "+ANON_KEY},body:JSON.stringify(body)});
+ const data=await res.json().catch(()=>({error:"Invalid server response"}));
+ if(!res.ok)throw new Error(data.error||"Access request failed");return data;
+}
+async function openSelected(){
+ if(!chosenApp)return;
+ setStatus("Checking secure access…");
+ try{
+  let token=localStorage.getItem("dda_access_token");
+  let expiry=Number(localStorage.getItem("dda_access_exp")||0);
+  if(!token||Date.now()>=expiry){
+   const login=await callFunction({action:"login",password:passwordEl.value});
+   token=login.token;expiry=login.expiresAt;
+   localStorage.setItem("dda_access_token",token);localStorage.setItem("dda_access_exp",String(expiry));
+  }
+  const result=await callFunction({action:"open",token,app:chosenApp});
+  setStatus("Access approved. Opening app…",true);
+  location.href=result.url;
+ }catch(e){localStorage.removeItem("dda_access_token");localStorage.removeItem("dda_access_exp");setStatus(e.message||"Could not unlock app.");}
+}
+document.querySelectorAll("[data-app]").forEach(btn=>btn.addEventListener("click",()=>{
+ chosenApp=btn.dataset.app;document.getElementById("selectedApp").textContent=appNames[chosenApp]||"Secure App";
+ panel.classList.remove("hidden");setStatus("");
+ const token=localStorage.getItem("dda_access_token"),exp=Number(localStorage.getItem("dda_access_exp")||0);
+ if(token&&Date.now()<exp){passwordEl.value="";setStatus("Your 24-hour access is active. Click Unlock & Continue.",true)}
+ else passwordEl.focus();
+ panel.scrollIntoView({behavior:"smooth",block:"center"});
+}));
+document.getElementById("continueBtn").addEventListener("click",openSelected);
+passwordEl.addEventListener("keydown",e=>{if(e.key==="Enter")openSelected()});
+const queryApp=new URLSearchParams(location.search).get("app");
+if(queryApp&&appNames[queryApp]){chosenApp=queryApp;document.getElementById("selectedApp").textContent=appNames[queryApp];panel.classList.remove("hidden");}
+</script>
+</body></html>
