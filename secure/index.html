@@ -60,95 +60,70 @@ input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:9px;font-si
 <script>
 const FUNCTION_URL="https://pgcjnxvitgwyrvdrzgrz.supabase.co/functions/v1/academy-access";
 const ANON_KEY="sb_publishable_0y3WqXTL57bZU5hruW46ow_vWStzclQ";
-const APPS=[
- {id:"wordbook",name:"German A1 Smart Wordbook"},
- {id:"email-studio",name:"Email Writing Studio"},
- {id:"textbook",name:"German A1 Master Book"},
- {id:"word-racer",name:"German Word Racer"}
-];
-const CACHE_KEY="dda_signed_apps_v1";
-const EXPIRY_KEY="dda_signed_apps_exp_v1";
+const PASSWORD_KEY="dda_academy_password_session";
+const EXPIRY_KEY="dda_academy_session_expiry";
 const passwordEl=document.getElementById("password");
 const statusEl=document.getElementById("status");
 const loginBtn=document.getElementById("loginBtn");
 const logoutBtn=document.getElementById("logoutBtn");
-let signedApps={};
 function setStatus(message,ok=false){statusEl.textContent=message;statusEl.style.color=ok?"#18794e":"#a33";}
-function readSession(){
- try{
-  const expiry=Number(localStorage.getItem(EXPIRY_KEY)||0);
-  const saved=JSON.parse(localStorage.getItem(CACHE_KEY)||"{}");
-  if(Date.now()<expiry&&APPS.every(app=>typeof saved[app.id]==="string"&&saved[app.id].startsWith("https://")))return saved;
- }catch(_e){}
- localStorage.removeItem(CACHE_KEY);localStorage.removeItem(EXPIRY_KEY);return null;
+function getActivePassword(){
+ const expiry=Number(sessionStorage.getItem(EXPIRY_KEY)||0);
+ const password=sessionStorage.getItem(PASSWORD_KEY);
+ if(password&&Date.now()<expiry)return password;
+ sessionStorage.removeItem(PASSWORD_KEY);sessionStorage.removeItem(EXPIRY_KEY);return null;
+}
+async function callFunction(payload){
+ const response=await fetch(FUNCTION_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":ANON_KEY,"Authorization":"Bearer "+ANON_KEY},body:JSON.stringify(payload)});
+ if(payload.action==="open"){
+  if(!response.ok){const error=await response.json().catch(()=>({}));throw new Error(error.error||"অ্যাপ লোড করা যায়নি।");}
+  return await response.text();
+ }
+ const data=await response.json().catch(()=>({error:"Invalid server response"}));
+ if(!response.ok||!data.success)throw new Error(data.error||"Password সঠিক নয়।");
+ return data;
 }
 function showSession(){
- const session=readSession();
- if(session){
-  signedApps=session;loginBtn.textContent="Refresh 24-Hour Access";logoutBtn.classList.remove("hidden");
-  setStatus("আপনার ২৪ ঘণ্টার অ্যাক্সেস চালু আছে। নিচের অ্যাপ খুলতে পারবেন।",true);
-  document.querySelectorAll("[data-app]").forEach(btn=>{btn.disabled=false;btn.textContent="Open App";});
- }else{
-  signedApps={};loginBtn.textContent="Unlock All Apps · 24 Hours";logoutBtn.classList.add("hidden");
- }
-}
-async function requestApp(password,app){
- const response=await fetch(FUNCTION_URL,{
-  method:"POST",
-  headers:{"Content-Type":"application/json","apikey":ANON_KEY,"Authorization":"Bearer "+ANON_KEY},
-  body:JSON.stringify({password,app})
- });
- const data=await response.json().catch(()=>({error:"Invalid server response"}));
- if(!response.ok||!data.url)throw new Error(data.error||("Could not unlock "+app));
- return data.url;
+ const active=!!getActivePassword();
+ loginBtn.textContent=active?"Access Active · 24 Hours":"Unlock All Apps · 24 Hours";
+ logoutBtn.classList.toggle("hidden",!active);
+ document.querySelectorAll("[data-app]").forEach(btn=>{btn.disabled=false;btn.textContent="Open App";});
+ if(active)setStatus("আপনার ২৪ ঘণ্টার অ্যাক্সেস চালু আছে। অ্যাপ খুলতে পারবেন।",true);
 }
 async function unlockAll(){
  const password=passwordEl.value;
  if(!password){setStatus("প্রথমে Academy Password লিখুন।");passwordEl.focus();return;}
- loginBtn.disabled=true;setStatus("চারটি অ্যাপের নিরাপদ অ্যাক্সেস তৈরি হচ্ছে…");
+ loginBtn.disabled=true;setStatus("Academy Password যাচাই হচ্ছে…");
  try{
-  const entries=await Promise.all(APPS.map(async app=>[app.id,await requestApp(password,app.id)]));
-  signedApps=Object.fromEntries(entries);
-  const expiry=Date.now()+24*60*60*1000;
-  localStorage.setItem(CACHE_KEY,JSON.stringify(signedApps));
-  localStorage.setItem(EXPIRY_KEY,String(expiry));
-  passwordEl.value="";
+  await callFunction({action:"check",password});
+  sessionStorage.setItem(PASSWORD_KEY,password);
+  sessionStorage.setItem(EXPIRY_KEY,String(Date.now()+24*60*60*1000));
+  passwordEl.value="";showSession();
   setStatus("সফল! চারটি অ্যাপের অ্যাক্সেস ২৪ ঘণ্টার জন্য চালু হয়েছে।",true);
-  showSession();
- }catch(error){
-  signedApps={};localStorage.removeItem(CACHE_KEY);localStorage.removeItem(EXPIRY_KEY);
-  setStatus(error.message||"অ্যাক্সেস চালু করা যায়নি। Password ও Function সেটিংস পরীক্ষা করুন।");
- }finally{loginBtn.disabled=false;}
+ }catch(error){setStatus(error.message||"অ্যাক্সেস চালু করা যায়নি।");}
+ finally{loginBtn.disabled=false;}
 }
-document.getElementById("loginBtn").addEventListener("click",unlockAll);
+loginBtn.addEventListener("click",unlockAll);
 passwordEl.addEventListener("keydown",event=>{if(event.key==="Enter")unlockAll();});
 document.querySelectorAll("[data-app]").forEach(button=>button.addEventListener("click",async()=>{
- const session=readSession();
- if(!session){setStatus("অ্যাপ খোলার আগে Academy Password দিয়ে Unlock করুন।");passwordEl.focus();return;}
- const url=session[button.dataset.app];
- if(!url){setStatus("এই অ্যাপের নিরাপদ লিংক পাওয়া যায়নি। আবার Unlock করুন।");return;}
+ const password=getActivePassword();
+ if(!password){setStatus("অ্যাপ খোলার আগে Academy Password দিয়ে Unlock করুন।");passwordEl.focus();return;}
  const appTab=window.open("about:blank","_blank");
  if(!appTab){setStatus("নতুন ট্যাব খোলার অনুমতি দিন, তারপর আবার Open App চাপুন।");return;}
  appTab.document.write("<p style='font-family:Arial;padding:24px'>DELTA DEUTSCH ACADEMY — অ্যাপ লোড হচ্ছে…</p>");
- setStatus("অ্যাপটি নিরাপদভাবে লোড হচ্ছে…",true);
+ button.disabled=true;setStatus("নিরাপদভাবে অ্যাপ লোড হচ্ছে…",true);
  try{
-  const response=await fetch(url,{method:"GET"});
-  if(!response.ok)throw new Error("অ্যাপ ফাইল লোড হয়নি ("+response.status+")");
-  const html=await response.text();
-  if(!html.trim().toLowerCase().startsWith("<!doctype")&&!html.trim().toLowerCase().startsWith("<html"))throw new Error("ফাইলটি সঠিক HTML পেজ হিসেবে পাওয়া যায়নি।");
-  appTab.document.open();
-  appTab.document.write(html);
-  appTab.document.close();
+  const html=await callFunction({action:"open",password,app:button.dataset.app});
+  const trimmed=html.trim().toLowerCase();
+  if(!trimmed.startsWith("<!doctype")&&!trimmed.startsWith("<html"))throw new Error("ফাইলটি সঠিক HTML পেজ নয়।");
+  appTab.document.open();appTab.document.write(html);appTab.document.close();
   setStatus("অ্যাপ খোলা হয়েছে।",true);
- }catch(error){
-  appTab.close();
-  setStatus("অ্যাপ খোলা যায়নি: "+(error.message||"Network/CORS সমস্যা"));
- }
+ }catch(error){appTab.close();setStatus("অ্যাপ খোলা যায়নি: "+(error.message||"Network/CORS সমস্যা"));}
+ finally{button.disabled=false;}
 }));
 logoutBtn.addEventListener("click",()=>{
- localStorage.removeItem(CACHE_KEY);localStorage.removeItem(EXPIRY_KEY);signedApps={};
- passwordEl.value="";setStatus("এই ব্রাউজারে অ্যাক্সেস সেশন বন্ধ হয়েছে।");
- showSession();
+ sessionStorage.removeItem(PASSWORD_KEY);sessionStorage.removeItem(EXPIRY_KEY);
+ setStatus("এই ব্রাউজারের অ্যাক্সেস সেশন বন্ধ হয়েছে।");showSession();
 });
 showSession();
 </script>
