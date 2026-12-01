@@ -136,9 +136,9 @@ document.querySelectorAll("[data-app]").forEach(button=>button.addEventListener(
   if(!response.ok)throw new Error("অ্যাপ ফাইল লোড হয়নি ("+response.status+")");
   const html=await response.text();
   if(!html.trim().toLowerCase().startsWith("<!doctype")&&!html.trim().toLowerCase().startsWith("<html"))throw new Error("ফাইলটি সঠিক HTML পেজ হিসেবে পাওয়া যায়নি।");
-  const blob=new Blob([html],{type:"text/html;charset=utf-8"});
-  const blobUrl=URL.createObjectURL(blob);
-  appTab.location.replace(blobUrl);
+  appTab.document.open();
+  appTab.document.write(html);
+  appTab.document.close();
   setStatus("অ্যাপ খোলা হয়েছে।",true);
  }catch(error){
   appTab.close();
