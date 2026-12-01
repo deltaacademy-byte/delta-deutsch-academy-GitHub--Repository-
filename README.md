@@ -1,20 +1,24 @@
-# DELTA DEUTSCH ACADEMY — Student Portal
+# DELTA DEUTSCH ACADEMY — Learning Apps
 
-Student-only portal for German language courses (A1–B2), lessons, notes, vocabulary, quizzes and learning progress.
+Simple common-password access portal for the academy's four German A1 learning apps.
 
-## Project files
-- `index.html` — Bengali student login and dashboard interface.
-- `styles.css` — responsive academy-branded styles.
-- `app.js` — Supabase Auth and student dashboard client.
-- `supabase-schema.sql` — database tables, profile trigger and Row Level Security policies.
+## Main portal
+- `index.html` — the Common Academy Password portal (no student profile or individual login).
+- `secure/index.html` — secure app selection and access interface.
+- `SECURE-ACCESS-SETUP.md` — setup notes for Supabase private storage and the access function.
+- `supabase/functions/academy-access/index.ts` — server-side common-password verification and signed app links.
 
-## Setup
-1. In Supabase SQL Editor, run the complete `supabase-schema.sql` file.
-2. In Supabase Authentication > Users, create student accounts manually. Public self-registration is not provided by this portal.
-3. Create your own Auth user and promote it to academy admin using the SQL comment at the bottom of the schema file.
-4. Add courses, lessons and enrollments in Supabase Table Editor.
-5. Keep PDFs/videos in a private Storage bucket and configure Storage policies or signed URLs.
-6. Configure the 24-hour session lifetime in Supabase Auth settings; browser-side timers alone do not enforce server-side expiry.
-7. Enable GitHub Pages from repository Settings > Pages, selecting the `main` branch and `/(root)`.
+## Apps
+- German A1 Smart Wordbook
+- Email Writing Studio
+- A1 Grammar Master
+- German Word Racer
 
-The browser uses only the Supabase Project URL and Publishable Key. Never add a Supabase Secret or service_role key to this repository.
+## Access model
+Students use one shared Academy password. No Student Portal, Student Profile, Admin Portal, student ID, or individual account login is used by this app portal.
+
+The original HTML app files must remain in the private Supabase Storage bucket. Do not upload them to the public GitHub Pages repository. Never place the Supabase service-role key or common password in browser code.
+
+## GitHub Pages
+Enable GitHub Pages from the `main` branch and root folder. The main portal is:
+https://deltaacademy-byte.github.io/delta-deutsch-academy-GitHub--Repository-/
