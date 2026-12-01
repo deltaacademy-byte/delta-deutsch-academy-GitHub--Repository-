@@ -1,0 +1,2 @@
+[functions.academy-access]
+verify_jwt = false
