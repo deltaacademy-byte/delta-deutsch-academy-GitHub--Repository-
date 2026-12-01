@@ -12,7 +12,7 @@ const APP_FILES: Record<string, string> = {
   "wordbook": "wordbook/German-A1-Wordbook-v2.html",
   "email-studio": "email-studio/Delta_A1_Email_Writing_Studio_Pro(2).html",
   "grammar-master": "grammar-master/DELTA_A1_Grammar_Master_v2.html",
-  "word-racer": "word-racer/Delta_German_Word_Racer_v5.html",
+  "word-racer": "word-racer/Delta_German_Word_Racer_v5(1).html",
 };
 const enc = (v: Uint8Array) => btoa(String.fromCharCode(...v)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const dec = (v: string) => Uint8Array.from(atob(v.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
@@ -62,8 +62,8 @@ Deno.serve(async (req) => {
       const path=APP_FILES[app];
       if(!path)return json({error:"এই অ্যাপটি তালিকাভুক্ত নয়।"},404);
       const supabase=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-      const {data,error}=await supabase.storage.from("academy-apps").createSignedUrl(path,24*60*60);
-      if(error||!data?.signedUrl)return json({error:"অ্যাপটি এখনো private storage-এ যোগ করা হয়নি।"},404);
+      const {data,error}=await supabase.storage.from("academy-apps").createSignedUrl(path,24*60*60,{download:false});
+      if(error||!data?.signedUrl)return json({error:"Storage file পাওয়া যায়নি: "+path+". academy-apps bucket-এর এই exact folder ও filename যাচাই করুন. "+(error?.message||"")},404);
       return json({url:data.signedUrl,expiresAt:Date.now()+24*60*60*1000});
     }
     return json({error:"Unknown action"},400);
