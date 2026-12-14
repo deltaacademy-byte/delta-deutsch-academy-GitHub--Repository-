@@ -46,6 +46,7 @@ input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:9px;font-si
 <article class="card"><div class="tag">A1 GRAMMAR</div><h3>A1 Sentence Structure Master</h3><p>বাংলা ব্যাখ্যা, German Sentence Structure ও Practice</p><button data-app="email-studio">Open App</button></article>
 <article class="card"><div class="tag">A1 TEXTBOOK</div><h3>German A1 Master Book</h3><p>বইয়ের অধ্যায়, Grammar, Examples ও Exercises</p><button data-app="textbook">Open App</button></article>
 <article class="card"><div class="tag">A1 VOCABULARY GAME</div><h3>German Word Racer</h3><p>Vocabulary learning game ও practice</p><button data-app="word-racer">Open App</button></article>
+<article class="card"><div class="tag">A1 DRILL PRACTICE</div><h3>German A1 Master Drill</h3><p>জার্মান A1 অনুশীলন, Drill ও দক্ষতা যাচাই</p><button data-app="german-a1-drill">Open App</button></article>
 </section>
 <section class="panel" id="loginPanel">
 <div class="selected">Academy Secure Login</div>
@@ -99,7 +100,7 @@ async function unlockAll(){
   sessionStorage.setItem(PASSWORD_KEY,password);
   sessionStorage.setItem(EXPIRY_KEY,String(Date.now()+24*60*60*1000));
   passwordEl.value="";showSession();
-  setStatus("সফল! চারটি অ্যাপের অ্যাক্সেস ২৪ ঘণ্টার জন্য চালু হয়েছে।",true);
+  setStatus("সফল! পাঁচটি অ্যাপের অ্যাক্সেস ২৪ ঘণ্টার জন্য চালু হয়েছে।",true);
  }catch(error){setStatus(error.message||"অ্যাক্সেস চালু করা যায়নি।");}
  finally{loginBtn.disabled=false;}
 }
