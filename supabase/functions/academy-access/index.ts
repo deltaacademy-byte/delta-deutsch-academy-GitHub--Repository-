@@ -13,6 +13,7 @@ const APP_FILES: Record<string, string> = {
   "email-studio": "email-studio/Delta_A1_Email_Writing_Studio_Pro(3).html",
   "grammar-master": "grammar-master/DELTA_DEUTSCH_ACADEMY_German_A1_Master_Book_v8.html",
   "word-racer": "word-racer/Delta_German_Word_Racer_v5(2).html",
+  "self-introduction": "DELTA_GERMAN_SELF_INTRODUCTION_GAME/DELTA_GERMAN_SELF_INTRODUCTION_GAME.html",
 };
 const enc = (v: Uint8Array) => btoa(String.fromCharCode(...v)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const dec = (v: string) => Uint8Array.from(atob(v.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
